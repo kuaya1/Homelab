@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Digital Fortress - Interactive Network Topology</title>
+    <title>Proxmox Learning Dashboard - Digital Fortress</title>
     <style>
         * {
             margin: 0;
@@ -12,8 +12,8 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-            background: #f5f7fa;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
             color: #333;
             padding: 0;
             min-height: 100vh;
@@ -27,41 +27,57 @@
         }
 
         .sidebar {
-            width: 200px;
-            background: white;
-            border-right: 1px solid #e5e7eb;
+            width: 240px;
+            background: #1e2a38;
+            border-right: none;
             padding: 20px 0;
             flex-shrink: 0;
             overflow-y: auto;
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.1);
         }
 
         .sidebar h3 {
-            font-size: 0.75em;
-            color: #6b7280;
+            font-size: 0.7em;
+            color: #8895a7;
             text-transform: uppercase;
             padding: 0 20px;
-            margin-bottom: 15px;
-            font-weight: 600;
+            margin-bottom: 12px;
+            margin-top: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .sidebar h3:first-child {
+            margin-top: 0;
         }
 
         .sidebar-item {
-            padding: 8px 20px;
+            padding: 10px 20px;
             font-size: 0.9em;
-            color: #374151;
+            color: #cbd5e1;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
         }
 
         .sidebar-item:hover {
-            background: #f3f4f6;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
         }
 
         .sidebar-item.active {
-            background: #e0f2fe;
-            color: #0284c7;
-            border-left: 3px solid #0284c7;
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border-left-color: #3b82f6;
+        }
+
+        .sidebar-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
         }
 
         .main-content {
@@ -74,11 +90,247 @@
         .controls {
             display: flex;
             gap: 15px;
-            padding: 15px 30px;
+            padding: 20px 30px;
             background: white;
             border-bottom: 1px solid #e5e7eb;
             align-items: center;
             flex-wrap: wrap;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Mode Toggle */
+        .mode-toggle-container {
+            display: flex;
+            gap: 0;
+            background: #f1f5f9;
+            padding: 3px;
+            border-radius: 10px;
+            margin-right: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .mode-toggle-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-toggle-btn.active {
+            background: white;
+            color: #3b82f6;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .mode-toggle-btn:hover:not(.active) {
+            color: #475569;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Complexity Filter */
+        .complexity-filter {
+            display: flex;
+            gap: 0;
+            background: #f1f5f9;
+            padding: 3px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .complexity-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .complexity-btn.active {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .complexity-btn.beginner.active {
+            color: #10b981;
+        }
+
+        .complexity-btn.intermediate.active {
+            color: #f59e0b;
+        }
+
+        .complexity-btn.advanced.active {
+            color: #ef4444;
+        }
+
+        /* Search Bar */
+        .search-container {
+            position: relative;
+            flex: 1;
+            max-width: 450px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 11px 16px 11px 42px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.9em;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #f8fafc;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 1em;
+            pointer-events: none;
+        }
+
+        .search-results {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            margin-top: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.05);
+            z-index: 1000;
+            display: none;
+        }
+
+        .search-results.show {
+            display: block;
+            animation: slideDown 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .search-result-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .search-result-item:hover {
+            background: #f8fafc;
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-result-icon {
+            font-size: 1.4em;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .search-result-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .search-result-title {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 0.9em;
+            margin-bottom: 2px;
+        }
+
+        .search-result-desc {
+            font-size: 0.8em;
+            color: #64748b;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .search-result-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.7em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .search-result-badge.beginner {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .search-result-badge.intermediate {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .search-result-badge.advanced {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        /* Reference Cards Button */
+        .reference-btn {
+            padding: 10px 20px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #475569;
+            border-radius: 10px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reference-btn:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
         }
 
         .toggle-group {
@@ -91,24 +343,29 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 0.85em;
-            color: #6b7280;
+            font-size: 0.9em;
+            color: #475569;
             cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
         }
 
         .toggle:hover {
-            color: #374151;
+            background: #f8fafc;
+            color: #1e293b;
         }
 
         .toggle input[type="checkbox"] {
             cursor: pointer;
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
+            accent-color: #3b82f6;
         }
 
         .topology {
             position: relative;
-            background: white;
+            background: transparent;
             padding: 40px;
             min-height: calc(100vh - 100px);
             flex: 1;
@@ -126,9 +383,17 @@
         }
 
         .connection-line {
-            stroke: #cbd5e0;
-            stroke-width: 2;
+            stroke: #cbd5e1;
+            stroke-width: 2.5;
             fill: none;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .connection-line.highlighted {
+            stroke: #3b82f6;
+            stroke-width: 3;
+            opacity: 1;
         }
 
         /* Layer sections */
@@ -143,134 +408,162 @@
         .layer-content {
             display: flex;
             justify-content: center;
-            gap: 40px;
+            gap: 30px;
             flex-wrap: wrap;
             position: relative;
             z-index: 2;
+            padding: 20px;
         }
 
-        /* Node base styles */
+        /* Node base styles - UniFi inspired */
         .node {
             background: white;
-            border: 2px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 15px;
-            min-width: 120px;
-            max-width: 140px;
+            border: none;
+            border-radius: 16px;
+            padding: 20px;
+            min-width: 140px;
+            max-width: 160px;
             text-align: center;
             position: relative;
-            transition: all 0.2s ease;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             cursor: pointer;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.05);
         }
 
         .node:hover {
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.08);
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .node:active {
+            transform: translateY(-2px) scale(1.01);
         }
 
         .node-icon {
-            font-size: 2.5em;
-            margin-bottom: 8px;
+            font-size: 3em;
+            margin-bottom: 12px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
         }
 
         .node-title {
-            font-weight: 500;
-            color: #374151;
+            font-weight: 600;
+            color: #1e293b;
             margin-bottom: 4px;
-            font-size: 0.85em;
-            line-height: 1.3;
+            font-size: 0.9em;
+            line-height: 1.4;
         }
 
         .node-subtitle {
-            font-size: 0.7em;
-            color: #9ca3af;
-            margin-bottom: 8px;
+            font-size: 0.75em;
+            color: #64748b;
+            margin-bottom: 10px;
+            font-weight: 500;
         }
 
         .node-specs {
-            font-size: 0.65em;
-            color: #6b7280;
-            line-height: 1.6;
+            font-size: 0.7em;
+            color: #64748b;
+            line-height: 1.7;
             text-align: left;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px solid #f3f4f6;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f9;
         }
 
         .node-specs div {
-            margin: 3px 0;
+            margin: 4px 0;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 6px;
         }
 
-        /* Status indicator */
+        /* Status indicator - UniFi style */
         .status-indicator {
             position: absolute;
-            top: 8px;
-            right: 8px;
-            width: 8px;
-            height: 8px;
+            top: 12px;
+            right: 12px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
             background: #10b981;
-            box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
-            animation: pulse 2s infinite;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+            animation: pulse-status 2s infinite;
         }
 
         .status-indicator.offline {
-            background: #9ca3af;
-            box-shadow: none;
+            background: #94a3b8;
+            box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.2);
             animation: none;
+        }
+
+        @keyframes pulse-status {
+            0%, 100% { 
+                box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+            }
+            50% { 
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.1);
+            }
         }
 
         /* Node type variations */
         .node.isp {
-            background: #1a1a1a;
-            border-color: #1a1a1a;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: none;
         }
 
         .node.isp .node-title {
             color: white;
         }
 
+        .node.isp .node-subtitle,
+        .node.isp .node-specs {
+            color: #cbd5e1;
+        }
+
+        .node.concept {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 2px solid #e2e8f0;
+        }
+
+        .node.concept:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 12px 24px rgba(59, 130, 246, 0.15), 0 6px 12px rgba(59, 130, 246, 0.1);
+        }
+
         .node.gateway, .node.switch, .node.ap, .node.proxmox, 
         .node.vm, .node.lxc, .node.storage, .node.camera, 
         .node.iot, .node.client {
             background: white;
-            border-color: #e5e7eb;
         }
 
         /* VLAN badges */
         .vlan-badge {
             display: inline-block;
-            background: #e0f2fe;
-            color: #0369a1;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 0.6em;
-            margin: 2px;
-            border: 1px solid #bae6fd;
-            font-weight: 500;
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.65em;
+            margin: 3px;
+            border: none;
+            font-weight: 600;
         }
 
         .vlan-badge.isolated {
             background: #fee2e2;
             color: #dc2626;
-            border-color: #fecaca;
         }
 
         .vlan-badge.offline-capable {
             background: #d1fae5;
             color: #059669;
-            border-color: #a7f3d0;
         }
 
         /* Signal strength */
         .device-signal {
-            font-size: 0.7em;
+            font-size: 0.75em;
             color: #10b981;
-            font-weight: 500;
+            font-weight: 600;
         }
 
         .device-signal.weak {
@@ -285,19 +578,20 @@
         .device-icon {
             width: 50px;
             height: 70px;
-            background: #f3f4f6;
-            border-radius: 8px;
+            background: #f8fafc;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 1.5em;
-            margin: 0 auto 8px;
+            margin: 0 auto 12px;
+            border: 2px solid #e2e8f0;
         }
 
         .device-icon.phone {
             width: 35px;
             height: 65px;
-            border-radius: 8px;
+            border-radius: 10px;
         }
 
         .device-icon.tablet {
@@ -305,24 +599,25 @@
             height: 75px;
         }
 
-        /* Tooltip */
+        /* Tooltip - UniFi style */
         .node-tooltip {
             position: absolute;
             bottom: 100%;
             left: 50%;
             transform: translateX(-50%);
-            background: #1f2937;
+            background: #1e293b;
             color: white;
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 0.7em;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.75em;
             white-space: nowrap;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.2s ease;
-            margin-bottom: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            margin-bottom: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
             z-index: 100;
+            font-weight: 500;
         }
 
         .node-tooltip::after {
@@ -331,20 +626,21 @@
             top: 100%;
             left: 50%;
             transform: translateX(-50%);
-            border: 5px solid transparent;
-            border-top-color: #1f2937;
+            border: 6px solid transparent;
+            border-top-color: #1e293b;
         }
 
         .node:hover .node-tooltip {
             opacity: 1;
+            transform: translateX(-50%) translateY(-4px);
         }
 
         /* Detail Panel (Master Architect Side Panel) */
         .detail-panel {
             position: fixed;
             top: 0;
-            right: -500px;
-            width: 500px;
+            right: -600px;
+            width: 600px;
             height: 100vh;
             background: white;
             box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
@@ -358,28 +654,522 @@
         }
 
         .detail-header {
-            padding: 20px;
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            padding: 24px;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
             color: white;
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
             position: sticky;
             top: 0;
             z-index: 10;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .detail-header-content {
+            flex: 1;
         }
 
         .detail-header h2 {
             margin: 0;
-            font-size: 1.3em;
+            font-size: 1.6em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .detail-header .complexity-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.55em;
+            font-weight: 700;
+            margin-left: 12px;
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+        }
+
+        .detail-header .complexity-badge.beginner {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .detail-header .complexity-badge.intermediate {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .detail-header .complexity-badge.advanced {
+            background: #fee2e2;
+            color: #b91c1c;
         }
 
         .detail-header button {
             color: white !important;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            font-size: 1.8em;
+            cursor: pointer;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            font-weight: 300;
+        }
+
+        .detail-header button:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.05);
         }
 
         .detail-content {
             padding: 20px;
+        }
+
+        /* Learning Mode Detail Sections */
+        .detail-what-it-is {
+            margin-bottom: 20px;
+        }
+
+        .detail-definition {
+            font-size: 1.05em;
+            color: #374151;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f9fafb;
+            border-left: 4px solid #3b82f6;
+            border-radius: 4px;
+        }
+
+        .detail-purpose {
+            font-size: 0.95em;
+            color: #6b7280;
+            line-height: 1.6;
+            padding: 12px;
+            background: #eff6ff;
+            border-radius: 4px;
+        }
+
+        .detail-purpose strong {
+            color: #1e40af;
+        }
+
+        .detail-expandable-section {
+            margin: 20px 0;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .detail-expandable-header {
+            padding: 12px 15px;
+            background: #f9fafb;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9em;
+            transition: background 0.2s ease;
+        }
+
+        .detail-expandable-header:hover {
+            background: #f3f4f6;
+        }
+
+        .detail-expandable-header .icon {
+            font-size: 1.1em;
+        }
+
+        .detail-expandable-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: white;
+        }
+
+        .detail-expandable-content.expanded {
+            max-height: 2000px;
+        }
+
+        .detail-expandable-content .content-inner {
+            padding: 15px;
+        }
+
+        .detail-key-points {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .detail-key-points li {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f0f9ff;
+            border-left: 3px solid #0ea5e9;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #374151;
+            display: flex;
+            gap: 10px;
+        }
+
+        .detail-key-points li::before {
+            content: '✓';
+            color: #0ea5e9;
+            font-weight: bold;
+        }
+
+        .detail-use-cases {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .detail-use-cases li {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f0fdf4;
+            border-left: 3px solid #10b981;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #374151;
+            display: flex;
+            gap: 10px;
+        }
+
+        .detail-use-cases li::before {
+            content: '→';
+            color: #10b981;
+            font-weight: bold;
+        }
+
+        .detail-pitfalls {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .detail-pitfalls li {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #fef2f2;
+            border-left: 3px solid #ef4444;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #374151;
+            display: flex;
+            gap: 10px;
+        }
+
+        .detail-pitfalls li::before {
+            content: '⚠';
+            color: #ef4444;
+            font-weight: bold;
+        }
+
+        .detail-related-concepts {
+            margin: 20px 0;
+        }
+
+        .related-concept-group {
+            margin-bottom: 15px;
+        }
+
+        .related-concept-group h4 {
+            font-size: 0.8em;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .related-concept-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .related-concept-link {
+            padding: 6px 12px;
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            border-radius: 16px;
+            font-size: 0.75em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .related-concept-link:hover {
+            background: #0369a1;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .detail-commands {
+            margin-top: 10px;
+        }
+
+        .command-item {
+            margin-bottom: 12px;
+            background: #1f2937;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .command-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: #374151;
+        }
+
+        .command-code {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #10b981;
+            flex: 1;
+        }
+
+        .command-copy-btn {
+            padding: 4px 10px;
+            background: #1f2937;
+            color: #9ca3af;
+            border: 1px solid #4b5563;
+            border-radius: 4px;
+            font-size: 0.7em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .command-copy-btn:hover {
+            background: #111827;
+            color: white;
+            border-color: #6b7280;
+        }
+
+        .command-copy-btn.copied {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        .command-desc {
+            padding: 8px 12px;
+            font-size: 0.8em;
+            color: #9ca3af;
+        }
+
+        .config-paths {
+            margin-top: 10px;
+        }
+
+        .config-path-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        .config-path-label {
+            font-weight: 600;
+            color: #6b7280;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .config-path-value {
+            color: #374151;
+            font-family: 'Courier New', monospace;
+            background: white;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid #e5e7eb;
+        }
+
+        /* Reference Cards Panel */
+        .reference-panel {
+            position: fixed;
+            top: 0;
+            right: -700px;
+            width: 700px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .reference-panel.open {
+            right: 0;
+        }
+
+        .reference-panel .detail-header {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .reference-card {
+            margin: 20px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .reference-card-header {
+            padding: 15px;
+            background: #f9fafb;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #374151;
+            transition: background 0.2s ease;
+        }
+
+        .reference-card-header:hover {
+            background: #f3f4f6;
+        }
+
+        .reference-card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1em;
+        }
+
+        .reference-card-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .reference-card-content.expanded {
+            max-height: 5000px;
+        }
+
+        .reference-card-body {
+            padding: 15px;
+        }
+
+        .reference-category {
+            margin-bottom: 20px;
+        }
+
+        .reference-category h4 {
+            font-size: 0.9em;
+            color: #374151;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .reference-command-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .reference-command-list li {
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 8px;
+            background: #f9fafb;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        .reference-command-list code {
+            font-family: 'Courier New', monospace;
+            color: #0369a1;
+            font-weight: 500;
+        }
+
+        .reference-command-list .desc {
+            color: #6b7280;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+
+        .workflow-steps {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+            counter-reset: step-counter;
+        }
+
+        .workflow-steps li {
+            counter-increment: step-counter;
+            padding: 10px;
+            padding-left: 40px;
+            margin-bottom: 8px;
+            background: #f0f9ff;
+            border-left: 3px solid #0ea5e9;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #374151;
+            position: relative;
+        }
+
+        .workflow-steps li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            background: #0ea5e9;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+
+        .workflow-tips {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fef3c7;
+            border-left: 3px solid #f59e0b;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        .workflow-tips strong {
+            color: #d97706;
+        }
+
+        /* Fade transition for mode switching */
+        .topology.fading {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .topology.visible {
+            opacity: 1;
+            transition: opacity 0.3s ease;
         }
 
         .detail-row {
@@ -510,17 +1300,17 @@
             gap: 10px;
             margin-left: auto;
             padding-left: 20px;
-            border-left: 1px solid #e5e7eb;
+            border-left: 1px solid #e2e8f0;
         }
 
         .btn-primary, .btn-success, .btn-danger {
-            padding: 8px 16px;
+            padding: 10px 20px;
             border: none;
-            border-radius: 6px;
+            border-radius: 10px;
             cursor: pointer;
-            font-size: 0.85em;
-            font-weight: 500;
-            transition: all 0.2s ease;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .btn-primary {
@@ -530,6 +1320,8 @@
 
         .btn-primary:hover {
             background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
         }
 
         .btn-success {
@@ -539,6 +1331,8 @@
 
         .btn-success:hover {
             background: #059669;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
 
         .btn-danger {
@@ -548,6 +1342,8 @@
 
         .btn-danger:hover {
             background: #dc2626;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
         }
 
         .mastery-controls {
@@ -574,53 +1370,57 @@
 
         /* Layer Accordion (3-Layer Model) */
         .layer-accordion {
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
 
         .layer-accordion-header {
             background: white;
-            padding: 15px 20px;
+            padding: 18px 24px;
             cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            transition: all 0.2s ease;
-            margin-bottom: 5px;
+            border: none;
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
         }
 
         .layer-accordion-header:hover {
-            background: #f9fafb;
-            border-color: #cbd5e0;
+            background: #f8fafc;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
         }
 
         .layer-accordion-header h2 {
             margin: 0;
-            font-size: 1.1em;
-            color: #1f2937;
+            font-size: 1.15em;
+            color: #1e293b;
+            font-weight: 700;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
 
         .layer-accordion-header .layer-icon {
-            font-size: 1.5em;
+            font-size: 1.6em;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
         }
 
         .layer-accordion-header .layer-count {
-            background: #e5e7eb;
-            color: #6b7280;
-            padding: 4px 10px;
-            border-radius: 12px;
+            background: #e2e8f0;
+            color: #475569;
+            padding: 6px 14px;
+            border-radius: 16px;
             font-size: 0.75em;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .layer-accordion-content {
             max-height: 0;
             overflow: hidden;
-            transition: max-height 0.3s ease;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .layer-accordion-content.expanded {
@@ -628,14 +1428,15 @@
         }
 
         .layer-description {
-            padding: 10px 20px;
-            background: #f9fafb;
-            border-left: 3px solid #3b82f6;
-            margin: 10px 20px 20px;
-            border-radius: 4px;
-            font-size: 0.85em;
-            color: #6b7280;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 4px solid #3b82f6;
+            margin: 12px 24px 24px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #475569;
             font-style: italic;
+            line-height: 1.6;
         }
 
         @keyframes pulse {
@@ -643,22 +1444,112 @@
             50% { opacity: 0.7; transform: scale(1.1); }
         }
 
+        /* Fade transition for mode switching */
+        .topology.fading {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .topology.visible {
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1400px) {
+            .detail-panel {
+                width: 500px;
+                right: -500px;
+            }
+            
+            .reference-panel {
+                width: 600px;
+                right: -600px;
+            }
+        }
+
         @media (max-width: 1200px) {
+            .sidebar {
+                width: 200px;
+            }
+            
             .layer-content {
                 gap: 20px;
             }
+            
             .node {
-                min-width: 150px;
+                min-width: 130px;
+                max-width: 150px;
+            }
+            
+            .search-container {
+                max-width: 350px;
             }
         }
 
         @media (max-width: 768px) {
+            .sidebar {
+                width: 180px;
+            }
+            
+            .controls {
+                padding: 15px 20px;
+                gap: 10px;
+            }
+            
             .topology {
                 padding: 20px;
             }
+            
             .node {
-                min-width: 140px;
+                min-width: 120px;
+                max-width: 140px;
                 padding: 15px;
+            }
+            
+            .mode-toggle-btn {
+                padding: 8px 14px;
+                font-size: 0.8em;
+            }
+            
+            .search-container {
+                max-width: 100%;
+            }
+            
+            .detail-panel,
+            .reference-panel {
+                width: 100%;
+                right: -100%;
+            }
+            
+            .detail-panel.open,
+            .reference-panel.open {
+                right: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .sidebar {
+                position: absolute;
+                left: -200px;
+                z-index: 999;
+                transition: left 0.3s ease;
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .mode-toggle-container,
+            .complexity-filter,
+            .search-container {
+                width: 100%;
+                max-width: 100%;
             }
         }
     </style>
@@ -687,7 +1578,49 @@
         <!-- Main Content -->
         <div class="main-content">
             <div class="controls">
-                <div class="toggle-group">
+                <!-- Mode Toggle -->
+                <div class="mode-toggle-container">
+                    <button class="mode-toggle-btn active" data-mode="learning" onclick="switchMode('learning')">
+                        🎓 Learning Mode
+                    </button>
+                    <button class="mode-toggle-btn" data-mode="network" onclick="switchMode('network')">
+                        🏰 My Network
+                    </button>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input 
+                        type="text" 
+                        class="search-input" 
+                        placeholder="Search concepts, how-to, troubleshooting..." 
+                        id="searchInput"
+                        autocomplete="off"
+                    >
+                    <div class="search-results" id="searchResults"></div>
+                </div>
+
+                <!-- Complexity Filter (Learning Mode Only) -->
+                <div class="complexity-filter" id="complexityFilter" style="display: flex;">
+                    <button class="complexity-btn beginner" data-level="beginner" onclick="setComplexityFilter('beginner')">
+                        🟢 Beginner
+                    </button>
+                    <button class="complexity-btn intermediate" data-level="intermediate" onclick="setComplexityFilter('intermediate')">
+                        🟡 Intermediate
+                    </button>
+                    <button class="complexity-btn advanced active" data-level="advanced" onclick="setComplexityFilter('advanced')">
+                        🔴 All
+                    </button>
+                </div>
+
+                <!-- Reference Cards Button (Learning Mode Only) -->
+                <button class="reference-btn" id="referenceBtn" onclick="toggleReferencePanel()">
+                    📚 Quick Reference
+                </button>
+
+                <!-- Standard Toggles (Network Mode Only) -->
+                <div class="toggle-group" id="standardToggles" style="display: none;">
                     <label class="toggle">
                         <input type="checkbox" id="showVlans" checked>
                         <span>VLANs</span>
@@ -756,6 +1689,625 @@
     </div>
 
     <script>
+        // ========================================
+        // GLOBAL STATE
+        // ========================================
+        let currentMode = 'learning'; // 'learning' or 'network'
+        let complexityLevel = 'advanced'; // 'beginner', 'intermediate', 'advanced'
+        let masteryMode = false;
+        let selectedNode = null;
+        let activeVlanFilter = null;
+
+        // ========================================
+        // LEARNING DATA (Educational Proxmox Concepts)
+        // ========================================
+        const learningData = {
+            "nodes": [
+                // LAYER 1: Physical Infrastructure
+                {
+                    "id": "physical-server",
+                    "layer": 1,
+                    "type": "concept",
+                    "title": "Physical Server",
+                    "icon": "🖥️",
+                    "concept": true,
+                    "definition": "A physical computer that runs Proxmox VE hypervisor",
+                    "purpose": "Provides the hardware foundation (CPU, RAM, storage, network) that Proxmox uses to create and manage virtual machines and containers",
+                    "specs": ["CPU (cores/threads)", "RAM capacity", "Storage drives", "Network interfaces"],
+                    "learnMore": {
+                        "useCases": [
+                            "Home server running multiple VMs",
+                            "Enterprise cluster node",
+                            "Development/testing environment"
+                        ],
+                        "keyPoints": [
+                            "One physical server = one Proxmox node",
+                            "Can run dozens of VMs on one server",
+                            "More RAM = more VMs you can run simultaneously",
+                            "CPU virtualization support (VT-x/AMD-V) is required"
+                        ],
+                        "commonPitfalls": [
+                            "Not checking CPU virtualization support (VT-x/AMD-V)",
+                            "Insufficient RAM for planned VMs",
+                            "Using consumer drives for production servers",
+                            "Underestimating power and cooling requirements"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": [],
+                        "dependencies": [],
+                        "nextSteps": ["proxmox-node", "storage-types"],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "Datacenter → Your Node → System",
+                        "cli": "/etc/pve/nodes/",
+                        "configFile": "/etc/pve/nodes/<nodename>/config"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "pveversion",
+                            "description": "Check Proxmox version"
+                        },
+                        {
+                            "command": "pvesh get /nodes",
+                            "description": "List all nodes in cluster"
+                        },
+                        {
+                            "command": "cat /proc/cpuinfo | grep -E 'processor|model name'",
+                            "description": "Show CPU information"
+                        },
+                        {
+                            "command": "free -h",
+                            "description": "Check available RAM"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "proxmox-node",
+                    "layer": 2,
+                    "type": "concept",
+                    "title": "Proxmox VE Node",
+                    "icon": "⚡",
+                    "concept": true,
+                    "definition": "The Proxmox Virtual Environment software running on your physical server",
+                    "purpose": "Acts as the hypervisor layer that creates isolated virtual environments (VMs and containers) from physical hardware resources",
+                    "specs": ["Manages VMs/LXC", "Resource allocation", "Web UI on :8006", "Built on Debian Linux"],
+                    "learnMore": {
+                        "useCases": [
+                            "Running multiple isolated services on one server",
+                            "Testing software in clean environments",
+                            "Creating development/production separation",
+                            "Home lab learning environment"
+                        ],
+                        "keyPoints": [
+                            "Proxmox uses KVM for VMs (full virtualization)",
+                            "Uses LXC for containers (lightweight virtualization)",
+                            "Web interface accessible at https://node-ip:8006",
+                            "Based on Debian Linux (updates via apt)",
+                            "Free and open-source with optional enterprise support"
+                        ],
+                        "commonPitfalls": [
+                            "Forgetting to configure network bridges before creating VMs",
+                            "Not setting up proper backup schedules",
+                            "Running out of storage unexpectedly",
+                            "Ignoring security updates"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["physical-server"],
+                        "dependencies": ["storage-pool", "linux-bridge"],
+                        "nextSteps": ["virtual-machine", "lxc-container", "clustering"],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "https://your-server-ip:8006",
+                        "cli": "SSH to server, no special command needed",
+                        "configFile": "/etc/pve/ (entire Proxmox config directory)"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "qm list",
+                            "description": "List all VMs"
+                        },
+                        {
+                            "command": "pct list",
+                            "description": "List all LXC containers"
+                        },
+                        {
+                            "command": "pvesm status",
+                            "description": "Show storage status"
+                        },
+                        {
+                            "command": "pveupdate",
+                            "description": "Update Proxmox (after apt update)"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "linux-bridge",
+                    "layer": 2,
+                    "type": "concept",
+                    "title": "Linux Bridge (vmbr0)",
+                    "icon": "🌉",
+                    "concept": true,
+                    "definition": "A virtual network switch that connects VMs to your physical network",
+                    "purpose": "Acts like a physical network switch inside Proxmox, allowing VMs to communicate with each other and access the physical network through your server's NIC",
+                    "specs": ["Software switch", "Connects VMs to physical NIC", "Default: vmbr0", "Required for VM networking"],
+                    "learnMore": {
+                        "useCases": [
+                            "Give VMs access to LAN/Internet",
+                            "Create isolated VM networks",
+                            "Connect VMs to VLANs",
+                            "Build complex network topologies"
+                        ],
+                        "keyPoints": [
+                            "vmbr0 is created by default during installation",
+                            "Bridges link to physical NICs (eth0, enp1s0, etc.)",
+                            "You can create multiple bridges for network isolation",
+                            "VLAN tags are configured on bridges",
+                            "Critical for VM networking - no bridge = no network"
+                        ],
+                        "commonPitfalls": [
+                            "Deleting vmbr0 and losing network access",
+                            "Not understanding bridge vs. physical NIC relationship",
+                            "Forgetting to assign bridge to VMs",
+                            "Misconfiguring bridge during installation"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["proxmox-node"],
+                        "dependencies": [],
+                        "nextSteps": ["vlan-concept", "virtual-machine"],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "Node → System → Network",
+                        "cli": "Network configuration",
+                        "configFile": "/etc/network/interfaces"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "ip link show",
+                            "description": "List all network interfaces including bridges"
+                        },
+                        {
+                            "command": "brctl show",
+                            "description": "Show bridge details (requires bridge-utils)"
+                        },
+                        {
+                            "command": "cat /etc/network/interfaces",
+                            "description": "View network configuration"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "storage-pool",
+                    "layer": 2,
+                    "type": "concept",
+                    "title": "Storage Pool",
+                    "icon": "💾",
+                    "concept": true,
+                    "definition": "A storage location where Proxmox stores VM disks, backups, and templates",
+                    "purpose": "Centralizes storage management and allows different storage types (local, network, ZFS) to be used for different purposes",
+                    "specs": ["Types: local, NFS, ZFS, Ceph", "Stores: disks, ISOs, templates", "Can be shared across cluster"],
+                    "learnMore": {
+                        "useCases": [
+                            "Local SSD for VM system disks (fast)",
+                            "NAS for backups and media (large)",
+                            "ZFS for data integrity and snapshots",
+                            "Ceph for distributed, redundant storage"
+                        ],
+                        "keyPoints": [
+                            "'local' storage = /var/lib/vz on host",
+                            "'local-lvm' = LVM thin pool for VM disks",
+                            "Network storage enables live migration",
+                            "Different storage for different workloads",
+                            "Monitor storage usage to avoid running out"
+                        ],
+                        "commonPitfalls": [
+                            "Running out of space unexpectedly",
+                            "Using slow network storage for databases",
+                            "Not understanding thin vs thick provisioning",
+                            "Forgetting to monitor storage usage"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["proxmox-node"],
+                        "dependencies": [],
+                        "nextSteps": ["virtual-machine", "snapshots"],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "Datacenter → Storage",
+                        "cli": "pvesm commands",
+                        "configFile": "/etc/pve/storage.cfg"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "pvesm status",
+                            "description": "Show all storage pools"
+                        },
+                        {
+                            "command": "pvesm list local",
+                            "description": "List contents of 'local' storage"
+                        },
+                        {
+                            "command": "df -h /var/lib/vz",
+                            "description": "Check local storage space"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "virtual-machine",
+                    "layer": 3,
+                    "type": "concept",
+                    "title": "Virtual Machine (VM)",
+                    "icon": "💻",
+                    "concept": true,
+                    "definition": "A fully emulated computer running inside Proxmox with its own kernel",
+                    "purpose": "Provides complete hardware virtualization, allowing you to run any operating system (Windows, Linux, BSD) with full isolation and security",
+                    "specs": ["QEMU/KVM based", "Full OS isolation", "Own kernel", "Hardware emulation"],
+                    "learnMore": {
+                        "useCases": [
+                            "Running Windows applications on Linux host",
+                            "Testing different Linux distributions",
+                            "Running services that need kernel modules",
+                            "Gaming VMs with GPU passthrough"
+                        ],
+                        "keyPoints": [
+                            "VMs have more overhead than containers",
+                            "Can run any OS (not just Linux)",
+                            "Complete isolation from host system",
+                            "Supports snapshots and live migration",
+                            "Best for full operating systems"
+                        ],
+                        "commonPitfalls": [
+                            "Allocating too much RAM/CPU to one VM",
+                            "Not installing QEMU guest agent",
+                            "Using IDE instead of VirtIO for better performance",
+                            "Forgetting to configure backups"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["proxmox-node", "linux-bridge", "storage-pool"],
+                        "dependencies": [],
+                        "nextSteps": ["snapshots", "cloud-init"],
+                        "alternatives": ["lxc-container"]
+                    },
+                    "configPaths": {
+                        "webUI": "Node → VM ID → Options",
+                        "cli": "qm command set",
+                        "configFile": "/etc/pve/qemu-server/<vmid>.conf"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "qm create 100 --name test-vm --memory 2048 --cores 2",
+                            "description": "Create new VM"
+                        },
+                        {
+                            "command": "qm start 100",
+                            "description": "Start VM 100"
+                        },
+                        {
+                            "command": "qm stop 100",
+                            "description": "Stop VM 100"
+                        },
+                        {
+                            "command": "qm snapshot 100 before-update",
+                            "description": "Create snapshot"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "lxc-container",
+                    "layer": 3,
+                    "type": "concept",
+                    "title": "LXC Container",
+                    "icon": "📦",
+                    "concept": true,
+                    "definition": "A lightweight Linux container that shares the host kernel",
+                    "purpose": "Provides OS-level virtualization for running isolated Linux environments with minimal overhead - perfect for services that don't need a full VM",
+                    "specs": ["Shares host kernel", "Lightweight", "Fast boot", "Low overhead"],
+                    "learnMore": {
+                        "useCases": [
+                            "Web servers (nginx, Apache)",
+                            "Databases (PostgreSQL, MySQL)",
+                            "Development environments",
+                            "Microservices architecture"
+                        ],
+                        "keyPoints": [
+                            "~10x less overhead than VMs",
+                            "Boot in seconds instead of minutes",
+                            "Can only run Linux (shares kernel)",
+                            "Great for services, not desktop environments",
+                            "Use privileged sparingly for security"
+                        ],
+                        "commonPitfalls": [
+                            "Trying to run Windows (not possible)",
+                            "Not understanding unprivileged vs privileged containers",
+                            "Kernel module conflicts with host",
+                            "Incorrect storage backend choice"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["proxmox-node", "linux-bridge", "storage-pool"],
+                        "dependencies": [],
+                        "nextSteps": ["snapshots"],
+                        "alternatives": ["virtual-machine"]
+                    },
+                    "configPaths": {
+                        "webUI": "Node → CT ID → Options",
+                        "cli": "pct command set",
+                        "configFile": "/etc/pve/lxc/<ctid>.conf"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "pct create 100 local:vztmpl/debian-12-standard_12.0-1_amd64.tar.zst",
+                            "description": "Create container from template"
+                        },
+                        {
+                            "command": "pct start 100",
+                            "description": "Start container 100"
+                        },
+                        {
+                            "command": "pct enter 100",
+                            "description": "Enter container shell"
+                        },
+                        {
+                            "command": "pct snapshot 100 pre-update",
+                            "description": "Create snapshot"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "vlan-concept",
+                    "layer": 2,
+                    "type": "concept",
+                    "title": "VLAN (Virtual LAN)",
+                    "icon": "🏷️",
+                    "concept": true,
+                    "definition": "A way to logically segment your network into isolated broadcast domains",
+                    "purpose": "Separates network traffic for security and organization - like having multiple physical networks on one set of cables",
+                    "specs": ["Layer 2 segmentation", "Requires managed switch", "Tagged ports", "ID range: 1-4094"],
+                    "learnMore": {
+                        "useCases": [
+                            "Isolate IoT devices from trusted network",
+                            "Separate guest WiFi from main network",
+                            "Create management network for servers",
+                            "Segment security camera network"
+                        ],
+                        "keyPoints": [
+                            "VLANs require a managed switch to work",
+                            "Traffic between VLANs needs routing (Layer 3)",
+                            "VLAN tagging happens at switch/bridge level",
+                            "Common practice: VLAN 1 = management, avoid using it",
+                            "802.1Q is the standard protocol"
+                        ],
+                        "commonPitfalls": [
+                            "Forgetting to configure switch for VLAN trunking",
+                            "Not understanding tagged vs untagged ports",
+                            "Locking yourself out by misconfiguring management VLAN",
+                            "Expecting VLANs to work on unmanaged switches"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["linux-bridge"],
+                        "dependencies": [],
+                        "nextSteps": ["firewall"],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "Node → Network → Create VLAN",
+                        "cli": "Network interface config",
+                        "configFile": "/etc/network/interfaces (add .VLANID to bridge)"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "ip link add link vmbr0 name vmbr0.20 type vlan id 20",
+                            "description": "Create VLAN interface"
+                        },
+                        {
+                            "command": "cat /proc/net/vlan/config",
+                            "description": "Show VLAN configuration"
+                        }
+                    ],
+                    "complexityLevel": "intermediate"
+                },
+                {
+                    "id": "clustering",
+                    "layer": 2,
+                    "type": "concept",
+                    "title": "Proxmox Cluster",
+                    "icon": "🔗",
+                    "concept": true,
+                    "definition": "Multiple Proxmox nodes linked together to share resources and provide high availability",
+                    "purpose": "Enables centralized management, live migration, and automatic failover across multiple physical servers",
+                    "specs": ["Min 3 nodes recommended", "Corosync communication", "Shared storage required", "HA capabilities"],
+                    "learnMore": {
+                        "useCases": [
+                            "Enterprise environments requiring uptime",
+                            "Load balancing across multiple servers",
+                            "Hardware maintenance without downtime",
+                            "Disaster recovery setup"
+                        ],
+                        "keyPoints": [
+                            "Requires low-latency network between nodes",
+                            "Needs odd number of nodes (or QDevice) for quorum",
+                            "Shared storage required for live migration",
+                            "Once clustered, difficult to undo",
+                            "Corosync handles cluster communication"
+                        ],
+                        "commonPitfalls": [
+                            "Clustering before understanding implications",
+                            "Poor network causing split-brain",
+                            "Not having quorum causes cluster lock",
+                            "Forgetting to configure fencing"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["proxmox-node", "storage-pool"],
+                        "dependencies": [],
+                        "nextSteps": [],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "Datacenter → Cluster",
+                        "cli": "pvecm commands",
+                        "configFile": "/etc/pve/corosync.conf"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "pvecm status",
+                            "description": "Show cluster status"
+                        },
+                        {
+                            "command": "pvecm nodes",
+                            "description": "List cluster nodes"
+                        },
+                        {
+                            "command": "pvecm expected 1",
+                            "description": "Set expected votes (emergency)"
+                        }
+                    ],
+                    "complexityLevel": "advanced"
+                },
+                {
+                    "id": "snapshots",
+                    "layer": 3,
+                    "type": "concept",
+                    "title": "Snapshots",
+                    "icon": "📸",
+                    "concept": true,
+                    "definition": "A point-in-time copy of a VM or container's state",
+                    "purpose": "Allows you to save current state before changes and quickly rollback if something breaks",
+                    "specs": ["Near-instant creation", "Storage-dependent", "Not a backup", "Can impact performance"],
+                    "learnMore": {
+                        "useCases": [
+                            "Before system updates",
+                            "Before configuration changes",
+                            "Testing new software",
+                            "Quick development checkpoints"
+                        ],
+                        "keyPoints": [
+                            "Snapshots are NOT backups (same storage)",
+                            "Can slow down VM if too many exist",
+                            "ZFS snapshots are more efficient",
+                            "Should be deleted after verification",
+                            "Include RAM state for running VMs"
+                        ],
+                        "commonPitfalls": [
+                            "Treating snapshots as backups",
+                            "Keeping dozens of old snapshots",
+                            "Not understanding storage impact",
+                            "Snapshot chain corruption"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["virtual-machine", "storage-pool"],
+                        "dependencies": [],
+                        "nextSteps": [],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "VM → Snapshots → Take Snapshot",
+                        "cli": "qm/pct snapshot commands",
+                        "configFile": "Stored in VM config"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "qm snapshot 100 pre-update",
+                            "description": "Create VM snapshot"
+                        },
+                        {
+                            "command": "qm rollback 100 pre-update",
+                            "description": "Rollback to snapshot"
+                        },
+                        {
+                            "command": "qm delsnapshot 100 pre-update",
+                            "description": "Delete snapshot"
+                        }
+                    ],
+                    "complexityLevel": "beginner"
+                },
+                {
+                    "id": "firewall",
+                    "layer": 2,
+                    "type": "concept",
+                    "title": "Proxmox Firewall",
+                    "icon": "🔥",
+                    "concept": true,
+                    "definition": "Integrated firewall system at datacenter, node, and VM levels",
+                    "purpose": "Controls network traffic flow to protect VMs and containers with granular rules",
+                    "specs": ["Datacenter level", "Node level", "VM/CT level", "IPSet support"],
+                    "learnMore": {
+                        "useCases": [
+                            "Block internet access to IoT devices",
+                            "Allow only specific ports to VMs",
+                            "Create security groups for similar VMs",
+                            "Implement zero-trust networking"
+                        ],
+                        "keyPoints": [
+                            "Three levels: Datacenter → Node → VM/CT",
+                            "Rules are evaluated top to bottom",
+                            "Can use IP sets for groups",
+                            "Requires firewall enabled at each level",
+                            "Based on iptables under the hood"
+                        ],
+                        "commonPitfalls": [
+                            "Locking yourself out with wrong rules",
+                            "Not enabling firewall at VM level",
+                            "Forgetting default policy (accept/drop)",
+                            "Complex rules without documentation"
+                        ]
+                    },
+                    "relatedConcepts": {
+                        "prerequisites": ["proxmox-node"],
+                        "dependencies": [],
+                        "nextSteps": ["vlan-concept"],
+                        "alternatives": []
+                    },
+                    "configPaths": {
+                        "webUI": "Datacenter → Firewall, Node → Firewall, VM → Firewall",
+                        "cli": "Firewall config files",
+                        "configFile": "/etc/pve/firewall/"
+                    },
+                    "quickCommands": [
+                        {
+                            "command": "cat /etc/pve/firewall/cluster.fw",
+                            "description": "View datacenter firewall rules"
+                        },
+                        {
+                            "command": "iptables -L -n -v",
+                            "description": "View active iptables rules"
+                        }
+                    ],
+                    "complexityLevel": "intermediate"
+                }
+            ],
+            "connections": [
+                { "from": "physical-server", "to": "proxmox-node" },
+                { "from": "proxmox-node", "to": "linux-bridge" },
+                { "from": "proxmox-node", "to": "storage-pool" },
+                { "from": "proxmox-node", "to": "firewall" },
+                { "from": "linux-bridge", "to": "virtual-machine" },
+                { "from": "linux-bridge", "to": "lxc-container" },
+                { "from": "storage-pool", "to": "virtual-machine" },
+                { "from": "storage-pool", "to": "lxc-container" },
+                { "from": "linux-bridge", "to": "vlan-concept" },
+                { "from": "proxmox-node", "to": "clustering" },
+                { "from": "virtual-machine", "to": "snapshots" },
+                { "from": "lxc-container", "to": "snapshots" },
+                { "from": "firewall", "to": "vlan-concept" }
+            ]
+        };
+
         // ========================================
         // DIGITAL FORTRESS DATA (The Sovereign Core)
         // ========================================
@@ -1001,16 +2553,243 @@
         // ========================================
         // MASTERY MODE STATE
         // ========================================
-        let masteryMode = false;
-        let selectedNode = null;
-        let activeVlanFilter = null;
+
+        // ========================================
+        // MODE SWITCHING
+        // ========================================
+        function switchMode(mode) {
+            if (currentMode === mode) return;
+            
+            const topology = document.querySelector('.topology');
+            topology.classList.add('fading');
+            
+            setTimeout(() => {
+                currentMode = mode;
+                
+                // Update toggle buttons
+                document.querySelectorAll('.mode-toggle-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.mode === mode);
+                });
+                
+                // Show/hide controls based on mode
+                const complexityFilter = document.getElementById('complexityFilter');
+                const referenceBtn = document.getElementById('referenceBtn');
+                const standardToggles = document.getElementById('standardToggles');
+                const masteryBtn = document.getElementById('mastery-toggle');
+                
+                if (mode === 'learning') {
+                    complexityFilter.style.display = 'flex';
+                    referenceBtn.style.display = 'flex';
+                    standardToggles.style.display = 'none';
+                    if (masteryBtn) masteryBtn.style.display = 'none';
+                } else {
+                    complexityFilter.style.display = 'none';
+                    referenceBtn.style.display = 'none';
+                    standardToggles.style.display = 'flex';
+                    if (masteryBtn) masteryBtn.style.display = 'inline-block';
+                }
+                
+                // Close any open panels
+                closeDetailPanel();
+                closeReferencePanel();
+                
+                // Re-render topology
+                renderTopology();
+                
+                topology.classList.remove('fading');
+                topology.classList.add('visible');
+            }, 300);
+        }
+
+        // ========================================
+        // COMPLEXITY FILTER
+        // ========================================
+        function setComplexityFilter(level) {
+            complexityLevel = level;
+            
+            document.querySelectorAll('.complexity-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.level === level);
+            });
+            
+            renderTopology();
+        }
+
+        // ========================================
+        // SMART SEARCH
+        // ========================================
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        let searchTimeout;
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                const query = e.target.value.trim().toLowerCase();
+                
+                if (query.length < 2) {
+                    searchResults.classList.remove('show');
+                    return;
+                }
+                
+                searchTimeout = setTimeout(() => {
+                    performSearch(query);
+                }, 300);
+            });
+            
+            searchInput.addEventListener('blur', () => {
+                setTimeout(() => searchResults.classList.remove('show'), 200);
+            });
+            
+            searchInput.addEventListener('focus', (e) => {
+                if (e.target.value.trim().length >= 2) {
+                    performSearch(e.target.value.trim().toLowerCase());
+                }
+            });
+        }
+
+        function performSearch(query) {
+            const dataSource = currentMode === 'learning' ? learningData : fortressData;
+            const results = [];
+            
+            // Search concepts/devices
+            dataSource.nodes.forEach(node => {
+                let score = 0;
+                let matchType = '';
+                
+                // Title match
+                if (node.title.toLowerCase().includes(query)) {
+                    score += 10;
+                    matchType = 'title';
+                }
+                
+                // Definition match (learning mode)
+                if (node.definition && node.definition.toLowerCase().includes(query)) {
+                    score += 8;
+                    matchType = 'definition';
+                }
+                
+                // Purpose match (learning mode)
+                if (node.purpose && node.purpose.toLowerCase().includes(query)) {
+                    score += 7;
+                    matchType = 'purpose';
+                }
+                
+                // Specs match
+                if (node.specs && node.specs.some(spec => spec.toLowerCase().includes(query))) {
+                    score += 5;
+                    matchType = 'spec';
+                }
+                
+                // How-to search
+                if (query.startsWith('how to') || query.startsWith('how do')) {
+                    const howToQuery = query.replace(/^how (to|do i?) /, '');
+                    if (node.title.toLowerCase().includes(howToQuery) || 
+                        (node.purpose && node.purpose.toLowerCase().includes(howToQuery))) {
+                        score += 15;
+                        matchType = 'how-to';
+                    }
+                }
+                
+                // Where-to search
+                if (query.startsWith('where')) {
+                    if (node.configPaths) {
+                        score += 10;
+                        matchType = 'where';
+                    }
+                }
+                
+                if (score > 0) {
+                    results.push({ node, score, matchType });
+                }
+            });
+            
+            // Sort by score
+            results.sort((a, b) => b.score - a.score);
+            
+            displaySearchResults(results.slice(0, 8));
+        }
+
+        function displaySearchResults(results) {
+            if (results.length === 0) {
+                searchResults.innerHTML = '<div class="search-result-item" style="color: #9ca3af;">No results found</div>';
+                searchResults.classList.add('show');
+                return;
+            }
+            
+            searchResults.innerHTML = results.map(result => {
+                const node = result.node;
+                const desc = node.definition || node.purpose || node.notes || 'Click to view details';
+                const badge = node.complexityLevel ? 
+                    `<span class="search-result-badge ${node.complexityLevel}">${node.complexityLevel}</span>` : '';
+                
+                return `
+                    <div class="search-result-item" onclick="selectSearchResult('${node.id}')">
+                        <span class="search-result-icon">${node.icon}</span>
+                        <div class="search-result-content">
+                            <div class="search-result-title">${node.title}</div>
+                            <div class="search-result-desc">${desc.substring(0, 80)}${desc.length > 80 ? '...' : ''}</div>
+                        </div>
+                        ${badge}
+                    </div>
+                `;
+            }).join('');
+            
+            searchResults.classList.add('show');
+        }
+
+        function selectSearchResult(nodeId) {
+            const dataSource = currentMode === 'learning' ? learningData : fortressData;
+            const node = dataSource.nodes.find(n => n.id === nodeId);
+            
+            if (node) {
+                // Expand the layer if collapsed
+                const layerContent = document.getElementById(`layer-${node.layer}-content`);
+                if (layerContent && !layerContent.classList.contains('expanded')) {
+                    toggleLayer(node.layer);
+                }
+                
+                // Highlight the node briefly
+                setTimeout(() => {
+                    const nodeEl = document.getElementById(nodeId);
+                    if (nodeEl) {
+                        nodeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        nodeEl.style.transform = 'scale(1.1)';
+                        nodeEl.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.5)';
+                        
+                        setTimeout(() => {
+                            nodeEl.style.transform = '';
+                            nodeEl.style.boxShadow = '';
+                        }, 1000);
+                    }
+                }, 400);
+                
+                // Open detail panel
+                if (currentMode === 'learning' && node.concept) {
+                    openLearningDetailPanel(node);
+                } else {
+                    openDetailPanel(node);
+                }
+            }
+            
+            searchResults.classList.remove('show');
+            if (searchInput) searchInput.value = '';
+        }
 
         // ========================================
         // RENDER ENGINE (Dynamic Generation)
         // ========================================
         function renderTopology() {
+            const dataSource = currentMode === 'learning' ? learningData : fortressData;
             const layerGroups = { 1: [], 2: [], 3: [] };
-            fortressData.nodes.forEach(node => layerGroups[node.layer].push(node));
+            
+            // Filter by complexity in learning mode
+            dataSource.nodes.forEach(node => {
+                if (currentMode === 'learning' && node.complexityLevel) {
+                    if (complexityLevel === 'beginner' && node.complexityLevel !== 'beginner') return;
+                    if (complexityLevel === 'intermediate' && node.complexityLevel === 'advanced') return;
+                }
+                layerGroups[node.layer].push(node);
+            });
 
             Object.keys(layerGroups).sort().forEach(layerNum => {
                 const nodes = layerGroups[layerNum];
@@ -1022,7 +2801,7 @@
 
                 const countEl = document.getElementById(`layer-${layerNum}-count`);
                 if (countEl) {
-                    countEl.textContent = `${nodes.length} device${nodes.length !== 1 ? 's' : ''}`;
+                    countEl.textContent = `${nodes.length} ${currentMode === 'learning' ? 'concept' : 'device'}${nodes.length !== 1 ? 's' : ''}`;
                 }
 
                 if (nodes.length === 0) return;
@@ -1172,14 +2951,18 @@
 
             nodeDiv.addEventListener('click', (e) => {
                 e.stopPropagation();
-                openDetailPanel(node);
+                if (currentMode === 'learning' && node.concept) {
+                    openLearningDetailPanel(node);
+                } else {
+                    openDetailPanel(node);
+                }
             });
 
             return nodeDiv;
         }
 
         // ========================================
-        // SMART CONNECTION DRAWING
+        // SMART CONNECTION DRAWING (UniFi-style curved lines)
         // ========================================
         function drawConnections() {
             const svg = document.getElementById('connectionsSvg');
@@ -1187,7 +2970,8 @@
 
             svg.innerHTML = '';
 
-            fortressData.connections.forEach(conn => {
+            const dataSource = currentMode === 'learning' ? learningData : fortressData;
+            dataSource.connections.forEach(conn => {
                 const fromEl = document.getElementById(conn.from);
                 const toEl = document.getElementById(conn.to);
 
@@ -1202,30 +2986,255 @@
                 const endX = toRect.left + toRect.width / 2 - svgRect.left;
                 const endY = toRect.top - svgRect.top;
 
-                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                line.setAttribute('x1', startX);
-                line.setAttribute('y1', startY);
-                line.setAttribute('x2', endX);
-                line.setAttribute('y2', endY);
-                line.setAttribute('class', 'connection-line');
+                // Create curved path instead of straight line (UniFi style)
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                
+                // Calculate control points for smooth bezier curve
+                const controlY = startY + (endY - startY) / 2;
+                const pathData = `M ${startX} ${startY} C ${startX} ${controlY}, ${endX} ${controlY}, ${endX} ${endY}`;
+                
+                path.setAttribute('d', pathData);
+                path.setAttribute('class', 'connection-line');
+                path.setAttribute('stroke-linecap', 'round');
                 
                 if (activeVlanFilter) {
-                    const fromNode = fortressData.nodes.find(n => n.id === conn.from);
-                    const toNode = fortressData.nodes.find(n => n.id === conn.to);
+                    const dataSource = currentMode === 'learning' ? learningData : fortressData;
+                    const fromNode = dataSource.nodes.find(n => n.id === conn.from);
+                    const toNode = dataSource.nodes.find(n => n.id === conn.to);
                     if (fromNode?.vlan === activeVlanFilter || toNode?.vlan === activeVlanFilter) {
-                        line.style.stroke = fortressData.vlans[activeVlanFilter]?.color || '#3b82f6';
-                        line.style.strokeWidth = '3';
+                        const vlans = fortressData.vlans || {};
+                        path.style.stroke = vlans[activeVlanFilter]?.color || '#3b82f6';
+                        path.style.strokeWidth = '3';
+                        path.classList.add('highlighted');
                     } else {
-                        line.style.opacity = '0.2';
+                        path.style.opacity = '0.2';
                     }
                 }
 
-                svg.appendChild(line);
+                svg.appendChild(path);
             });
         }
 
         // ========================================
-        // DETAIL PANEL (Master Architect View)
+        // LEARNING MODE DETAIL PANEL
+        // ========================================
+        function openLearningDetailPanel(node) {
+            closeReferencePanel(); // Close reference if open
+            selectedNode = node;
+            
+            let panel = document.getElementById('detail-panel');
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'detail-panel';
+                panel.className = 'detail-panel';
+                document.body.appendChild(panel);
+            }
+
+            const complexityBadge = node.complexityLevel ? 
+                `<span class="complexity-badge ${node.complexityLevel}">
+                    ${node.complexityLevel === 'beginner' ? '🟢' : node.complexityLevel === 'intermediate' ? '🟡' : '🔴'} 
+                    ${node.complexityLevel.charAt(0).toUpperCase() + node.complexityLevel.slice(1)}
+                </span>` : '';
+
+            panel.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-header-content">
+                        <h2>${node.icon} ${node.title}${complexityBadge}</h2>
+                    </div>
+                    <button onclick="closeDetailPanel()">×</button>
+                </div>
+                <div class="detail-content">
+                    <!-- WHAT IT IS (Always visible) -->
+                    <div class="detail-what-it-is">
+                        <div class="detail-definition">${node.definition}</div>
+                        <div class="detail-purpose"><strong>Why it exists:</strong> ${node.purpose}</div>
+                    </div>
+
+                    <!-- KEY POINTS (Expandable) -->
+                    ${node.learnMore && node.learnMore.keyPoints ? `
+                    <div class="detail-expandable-section">
+                        <div class="detail-expandable-header" onclick="toggleExpandableSection(this)">
+                            <span><span class="icon">💡</span> Key Points</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="detail-expandable-content">
+                            <div class="content-inner">
+                                <ul class="detail-key-points">
+                                    ${node.learnMore.keyPoints.map(point => `<li>${point}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- USE CASES (Expandable) -->
+                    ${node.learnMore && node.learnMore.useCases ? `
+                    <div class="detail-expandable-section">
+                        <div class="detail-expandable-header" onclick="toggleExpandableSection(this)">
+                            <span><span class="icon">🎯</span> Common Use Cases</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="detail-expandable-content">
+                            <div class="content-inner">
+                                <ul class="detail-use-cases">
+                                    ${node.learnMore.useCases.map(useCase => `<li>${useCase}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- COMMON PITFALLS (Expandable) -->
+                    ${node.learnMore && node.learnMore.commonPitfalls ? `
+                    <div class="detail-expandable-section">
+                        <div class="detail-expandable-header" onclick="toggleExpandableSection(this)">
+                            <span><span class="icon">⚠️</span> Common Pitfalls</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="detail-expandable-content">
+                            <div class="content-inner">
+                                <ul class="detail-pitfalls">
+                                    ${node.learnMore.commonPitfalls.map(pitfall => `<li>${pitfall}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- RELATED CONCEPTS (Always visible) -->
+                    ${node.relatedConcepts ? `
+                    <div class="detail-related-concepts">
+                        <h3 style="font-size: 1em; color: #374151; margin-bottom: 15px; font-weight: 600;">🔗 Related Concepts</h3>
+                        
+                        ${node.relatedConcepts.nextSteps && node.relatedConcepts.nextSteps.length > 0 ? `
+                        <div class="related-concept-group">
+                            <h4>➡️ Learn Next</h4>
+                            <div class="related-concept-links">
+                                ${node.relatedConcepts.nextSteps.map(id => {
+                                    const relatedNode = learningData.nodes.find(n => n.id === id);
+                                    return relatedNode ? `<span class="related-concept-link" onclick="navigateToConceptcept('${id}')">${relatedNode.icon} ${relatedNode.title}</span>` : '';
+                                }).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        ${node.relatedConcepts.prerequisites && node.relatedConcepts.prerequisites.length > 0 ? `
+                        <div class="related-concept-group">
+                            <h4>⬆️ Prerequisites</h4>
+                            <div class="related-concept-links">
+                                ${node.relatedConcepts.prerequisites.map(id => {
+                                    const relatedNode = learningData.nodes.find(n => n.id === id);
+                                    return relatedNode ? `<span class="related-concept-link" onclick="navigateToConcept('${id}')">${relatedNode.icon} ${relatedNode.title}</span>` : '';
+                                }).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        ${node.relatedConcepts.alternatives && node.relatedConcepts.alternatives.length > 0 ? `
+                        <div class="related-concept-group">
+                            <h4>⚡ Alternatives</h4>
+                            <div class="related-concept-links">
+                                ${node.relatedConcepts.alternatives.map(id => {
+                                    const relatedNode = learningData.nodes.find(n => n.id === id);
+                                    return relatedNode ? `<span class="related-concept-link" onclick="navigateToConcept('${id}')">${relatedNode.icon} ${relatedNode.title}</span>` : '';
+                                }).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    ` : ''}
+
+                    <!-- CONFIGURATION PATHS (Expandable) -->
+                    ${node.configPaths ? `
+                    <div class="detail-expandable-section">
+                        <div class="detail-expandable-header" onclick="toggleExpandableSection(this)">
+                            <span><span class="icon">🗺️</span> Where to Find It</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="detail-expandable-content">
+                            <div class="content-inner">
+                                <div class="config-paths">
+                                    ${node.configPaths.webUI ? `
+                                    <div class="config-path-item">
+                                        <div class="config-path-label">Web UI</div>
+                                        <div class="config-path-value">${node.configPaths.webUI}</div>
+                                    </div>
+                                    ` : ''}
+                                    ${node.configPaths.configFile ? `
+                                    <div class="config-path-item">
+                                        <div class="config-path-label">Config File</div>
+                                        <div class="config-path-value">${node.configPaths.configFile}</div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- QUICK COMMANDS (Expandable) -->
+                    ${node.quickCommands && node.quickCommands.length > 0 ? `
+                    <div class="detail-expandable-section">
+                        <div class="detail-expandable-header" onclick="toggleExpandableSection(this)">
+                            <span><span class="icon">⌨️</span> Quick Commands</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="detail-expandable-content">
+                            <div class="content-inner">
+                                <div class="detail-commands">
+                                    ${node.quickCommands.map((cmd, idx) => `
+                                        <div class="command-item">
+                                            <div class="command-header">
+                                                <code class="command-code">${cmd.command}</code>
+                                                <button class="command-copy-btn" onclick="copyCommand(this, '${cmd.command.replace(/'/g, "\\'")}')">Copy</button>
+                                            </div>
+                                            <div class="command-desc">${cmd.description}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+
+            panel.classList.add('open');
+        }
+
+        function navigateToConcept(conceptId) {
+            const node = learningData.nodes.find(n => n.id === conceptId);
+            if (node) {
+                selectSearchResult(conceptId);
+            }
+        }
+
+        function toggleExpandableSection(header) {
+            const content = header.nextElementSibling;
+            const arrow = header.querySelector('span:last-child');
+            
+            if (content.classList.contains('expanded')) {
+                content.classList.remove('expanded');
+                arrow.textContent = '▼';
+            } else {
+                content.classList.add('expanded');
+                arrow.textContent = '▲';
+            }
+        }
+
+        function copyCommand(btn, command) {
+            navigator.clipboard.writeText(command).then(() => {
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = 'Copy';
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // ========================================
+        // DETAIL PANEL (Master Architect View - Network Mode)
         // ========================================
         function openDetailPanel(node) {
             selectedNode = node;
@@ -1303,6 +3312,17 @@
             }
             selectedNode = null;
         }
+
+        // Close panels when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.node') && 
+                !e.target.closest('.detail-panel') && 
+                !e.target.closest('.reference-panel') &&
+                !e.target.closest('.search-results')) {
+                closeDetailPanel();
+                closeReferencePanel();
+            }
+        });
 
         // ========================================
         // VLAN FILTERING
@@ -1498,12 +3518,329 @@
         }
 
         // ========================================
+        // REFERENCE CARDS PANEL
+        // ========================================
+        const referenceCardsData = {
+            "essential-commands": {
+                title: "Essential Proxmox Commands",
+                icon: "⌨️",
+                categories: [
+                    {
+                        name: "VM Management",
+                        commands: [
+                            { cmd: "qm list", desc: "List all VMs" },
+                            { cmd: "qm start <vmid>", desc: "Start VM" },
+                            { cmd: "qm stop <vmid>", desc: "Stop VM" },
+                            { cmd: "qm destroy <vmid>", desc: "Delete VM" },
+                            { cmd: "qm config <vmid>", desc: "Show VM configuration" }
+                        ]
+                    },
+                    {
+                        name: "Container Management",
+                        commands: [
+                            { cmd: "pct list", desc: "List all containers" },
+                            { cmd: "pct start <ctid>", desc: "Start container" },
+                            { cmd: "pct stop <ctid>", desc: "Stop container" },
+                            { cmd: "pct enter <ctid>", desc: "Enter container shell" },
+                            { cmd: "pct destroy <ctid>", desc: "Delete container" }
+                        ]
+                    },
+                    {
+                        name: "Storage & Backups",
+                        commands: [
+                            { cmd: "pvesm status", desc: "Show storage status" },
+                            { cmd: "pvesm list <storage>", desc: "List storage contents" },
+                            { cmd: "vzdump <vmid>", desc: "Backup VM/container" },
+                            { cmd: "qmrestore <file> <vmid>", desc: "Restore VM from backup" }
+                        ]
+                    },
+                    {
+                        name: "System & Monitoring",
+                        commands: [
+                            { cmd: "pveversion", desc: "Show Proxmox version" },
+                            { cmd: "pvesh get /nodes", desc: "List nodes" },
+                            { cmd: "pveupdate", desc: "Update Proxmox" },
+                            { cmd: "journalctl -xe", desc: "View system logs" }
+                        ]
+                    }
+                ]
+            },
+            "workflows": {
+                title: "Common Workflows",
+                icon: "📋",
+                workflows: [
+                    {
+                        title: "Create Your First VM",
+                        steps: [
+                            "Upload ISO to local storage (Datacenter → Storage → local → ISO Images)",
+                            "Click 'Create VM' button in top-right",
+                            "Assign VMID (e.g., 100) and name",
+                            "Choose OS type (Linux/Windows)",
+                            "Select uploaded ISO",
+                            "Allocate CPU cores and RAM",
+                            "Create virtual disk (use VirtIO for performance)",
+                            "Select network bridge (vmbr0)",
+                            "Review and create",
+                            "Start VM and connect via console"
+                        ],
+                        tips: "Use VirtIO drivers for best performance. Install QEMU guest agent after OS install for better management."
+                    },
+                    {
+                        title: "Setup VLAN Isolation",
+                        steps: [
+                            "Configure managed switch for VLAN trunking on uplink port",
+                            "In Proxmox: Node → Network → Create → Linux VLAN",
+                            "Name it (e.g., vmbr0.20 for VLAN 20)",
+                            "Set VLAN Tag to desired ID",
+                            "Assign VLAN interface to VMs in Network settings",
+                            "Configure firewall rules for VLAN isolation",
+                            "Test connectivity between VLANs"
+                        ],
+                        tips: "Document your VLAN scheme! Common: 10=Management, 20=IoT, 30=Trusted, 40=Guest"
+                    },
+                    {
+                        title: "Configure Automated Backups",
+                        steps: [
+                            "Go to Datacenter → Backup",
+                            "Click 'Add' to create backup job",
+                            "Select storage destination",
+                            "Choose backup mode (Snapshot/Suspend/Stop)",
+                            "Select VMs/containers to backup",
+                            "Set schedule (e.g., daily at 2 AM)",
+                            "Configure retention policy",
+                            "Enable email notifications",
+                            "Save and test backup manually first"
+                        ],
+                        tips: "Store backups on separate storage from VMs. Test restore procedure regularly!"
+                    }
+                ]
+            },
+            "config-files": {
+                title: "Important File Paths",
+                icon: "🗂️",
+                paths: [
+                    { path: "/etc/pve/", desc: "Main Proxmox config directory (cluster filesystem)" },
+                    { path: "/etc/pve/qemu-server/<vmid>.conf", desc: "VM configuration files" },
+                    { path: "/etc/pve/lxc/<ctid>.conf", desc: "Container configuration files" },
+                    { path: "/etc/pve/storage.cfg", desc: "Storage pool configuration" },
+                    { path: "/etc/network/interfaces", desc: "Network configuration (bridges, VLANs)" },
+                    { path: "/etc/pve/firewall/", desc: "Firewall rules directory" },
+                    { path: "/var/lib/vz/", desc: "Default local storage location" },
+                    { path: "/var/lib/vz/template/", desc: "ISO images and container templates" }
+                ]
+            },
+            "troubleshooting": {
+                title: "Common Issues & Fixes",
+                icon: "🔧",
+                issues: [
+                    {
+                        problem: "VM won't start - 'kvm: disabled by bios'",
+                        solution: "Enable CPU virtualization (VT-x/AMD-V) in BIOS/UEFI settings",
+                        commands: ["egrep -c '(vmx|svm)' /proc/cpuinfo  # Should return > 0"]
+                    },
+                    {
+                        problem: "Out of storage space",
+                        solution: "Check disk usage, remove old snapshots, clean up old backups",
+                        commands: [
+                            "df -h  # Check disk space",
+                            "pvesm status  # Check storage pools",
+                            "qm listsnapshot <vmid>  # List VM snapshots",
+                            "qm delsnapshot <vmid> <snapname>  # Delete snapshot"
+                        ]
+                    },
+                    {
+                        problem: "Network not working in VM",
+                        solution: "Check bridge configuration, verify VM network settings, ensure drivers installed",
+                        commands: [
+                            "ip link show  # Check bridges exist",
+                            "brctl show  # Show bridge connections",
+                            "qm config <vmid> | grep net  # Check VM network config"
+                        ]
+                    },
+                    {
+                        problem: "Can't access web UI (https://ip:8006)",
+                        solution: "Check pveproxy service, verify firewall rules, check network connectivity",
+                        commands: [
+                            "systemctl status pveproxy  # Check service",
+                            "systemctl restart pveproxy  # Restart service",
+                            "ip addr show  # Verify IP address"
+                        ]
+                    },
+                    {
+                        problem: "Cluster node offline/quorum lost",
+                        solution: "Check network connectivity, verify corosync service, may need to adjust expected votes",
+                        commands: [
+                            "pvecm status  # Check cluster status",
+                            "systemctl status corosync  # Check corosync",
+                            "pvecm expected 1  # Emergency: set expected votes (CAREFUL!)"
+                        ]
+                    }
+                ]
+            }
+        };
+
+        function toggleReferencePanel() {
+            let panel = document.getElementById('reference-panel');
+            
+            if (panel && panel.classList.contains('open')) {
+                closeReferencePanel();
+                return;
+            }
+            
+            closeDetailPanel(); // Close detail if open
+            
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'reference-panel';
+                panel.className = 'reference-panel';
+                document.body.appendChild(panel);
+            }
+
+            panel.innerHTML = `
+                <div class="detail-header">
+                    <div class="detail-header-content">
+                        <h2>📚 Quick Reference Cards</h2>
+                    </div>
+                    <button onclick="closeReferencePanel()">×</button>
+                </div>
+                
+                <!-- Essential Commands Card -->
+                <div class="reference-card">
+                    <div class="reference-card-header" onclick="toggleReferenceCard(this)">
+                        <div class="reference-card-title">
+                            <span>${referenceCardsData['essential-commands'].icon}</span>
+                            <span>${referenceCardsData['essential-commands'].title}</span>
+                        </div>
+                        <span>▼</span>
+                    </div>
+                    <div class="reference-card-content">
+                        <div class="reference-card-body">
+                            ${referenceCardsData['essential-commands'].categories.map(cat => `
+                                <div class="reference-category">
+                                    <h4>${cat.name}</h4>
+                                    <ul class="reference-command-list">
+                                        ${cat.commands.map(cmd => `
+                                            <li>
+                                                <code>${cmd.cmd}</code>
+                                                <span class="desc">${cmd.desc}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Workflows Card -->
+                <div class="reference-card">
+                    <div class="reference-card-header" onclick="toggleReferenceCard(this)">
+                        <div class="reference-card-title">
+                            <span>${referenceCardsData.workflows.icon}</span>
+                            <span>${referenceCardsData.workflows.title}</span>
+                        </div>
+                        <span>▼</span>
+                    </div>
+                    <div class="reference-card-content">
+                        <div class="reference-card-body">
+                            ${referenceCardsData.workflows.workflows.map(workflow => `
+                                <div class="reference-category">
+                                    <h4>${workflow.title}</h4>
+                                    <ol class="workflow-steps">
+                                        ${workflow.steps.map(step => `<li>${step}</li>`).join('')}
+                                    </ol>
+                                    <div class="workflow-tips"><strong>💡 Pro Tips:</strong> ${workflow.tips}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Config Files Card -->
+                <div class="reference-card">
+                    <div class="reference-card-header" onclick="toggleReferenceCard(this)">
+                        <div class="reference-card-title">
+                            <span>${referenceCardsData['config-files'].icon}</span>
+                            <span>${referenceCardsData['config-files'].title}</span>
+                        </div>
+                        <span>▼</span>
+                    </div>
+                    <div class="reference-card-content">
+                        <div class="reference-card-body">
+                            <div class="reference-category">
+                                <ul class="reference-command-list">
+                                    ${referenceCardsData['config-files'].paths.map(item => `
+                                        <li>
+                                            <code>${item.path}</code>
+                                            <span class="desc">${item.desc}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Troubleshooting Card -->
+                <div class="reference-card">
+                    <div class="reference-card-header" onclick="toggleReferenceCard(this)">
+                        <div class="reference-card-title">
+                            <span>${referenceCardsData.troubleshooting.icon}</span>
+                            <span>${referenceCardsData.troubleshooting.title}</span>
+                        </div>
+                        <span>▼</span>
+                    </div>
+                    <div class="reference-card-content">
+                        <div class="reference-card-body">
+                            ${referenceCardsData.troubleshooting.issues.map(issue => `
+                                <div class="reference-category">
+                                    <h4>❌ ${issue.problem}</h4>
+                                    <p style="margin: 10px 0; color: #059669; font-weight: 500;">✓ ${issue.solution}</p>
+                                    ${issue.commands ? `
+                                        <ul class="reference-command-list">
+                                            ${issue.commands.map(cmd => `<li><code>${cmd}</code></li>`).join('')}
+                                        </ul>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            panel.classList.add('open');
+        }
+
+        function closeReferencePanel() {
+            const panel = document.getElementById('reference-panel');
+            if (panel) {
+                panel.classList.remove('open');
+                setTimeout(() => panel.remove(), 300);
+            }
+        }
+
+        function toggleReferenceCard(header) {
+            const content = header.nextElementSibling;
+            const arrow = header.querySelector('span:last-child');
+            
+            if (content.classList.contains('expanded')) {
+                content.classList.remove('expanded');
+                arrow.textContent = '▼';
+            } else {
+                content.classList.add('expanded');
+                arrow.textContent = '▲';
+            }
+        }
+
+        // ========================================
         // INITIALIZATION
         // ========================================
         document.addEventListener('DOMContentLoaded', () => {
+            // Start in learning mode
+            currentMode = 'learning';
             renderTopology();
 
-            // Build VLAN filters in sidebar
+            // Build VLAN filters in sidebar (for network mode)
             const vlanSection = document.createElement('div');
             vlanSection.innerHTML = `
                 <h3 style="margin-top: 30px;">Fortress VLANs</h3>
@@ -1519,21 +3856,29 @@
             `;
             document.querySelector('.sidebar').appendChild(vlanSection);
 
-            // Add mastery toggle
+            // Add mastery toggle (for network mode)
             const masteryBtn = document.createElement('button');
             masteryBtn.id = 'mastery-toggle';
             masteryBtn.textContent = '🔐 Mastery Mode';
             masteryBtn.onclick = toggleMasteryMode;
-            masteryBtn.style.cssText = 'margin-left: auto; padding: 8px 16px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em;';
-            document.querySelector('.controls .toggle-group').appendChild(masteryBtn);
+            masteryBtn.style.cssText = 'margin-left: auto; padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 0.9em; font-weight: 600; display: none; transition: all 0.3s ease;';
+            masteryBtn.onmouseover = () => {
+                if (masteryBtn.style.display !== 'none') {
+                    masteryBtn.style.background = '#2563eb';
+                    masteryBtn.style.transform = 'translateY(-1px)';
+                    masteryBtn.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.3)';
+                }
+            };
+            masteryBtn.onmouseout = () => {
+                if (masteryBtn.style.display !== 'none') {
+                    masteryBtn.style.background = masteryMode ? '#ef4444' : '#3b82f6';
+                    masteryBtn.style.transform = '';
+                    masteryBtn.style.boxShadow = '';
+                }
+            };
+            document.querySelector('.controls').appendChild(masteryBtn);
 
             window.addEventListener('resize', drawConnections);
-
-            document.addEventListener('click', (e) => {
-                if (!e.target.closest('.node') && !e.target.closest('.detail-panel')) {
-                    closeDetailPanel();
-                }
-            });
 
             const showVlans = document.getElementById('showVlans');
             const showSpecs = document.getElementById('showSpecs');
