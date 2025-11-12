@@ -1,0 +1,22 @@
+# Editor files
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Backup files
+*.bak
+*_backup.*
+*_old.*
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+.cache/
